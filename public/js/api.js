@@ -19,7 +19,7 @@ export async function api(method, url, body) {
   const res = await fetch('/api' + url, opts);
   let data = null;
   try { data = await res.json(); } catch {}
-  if (res.status === 401 && token && !url.startsWith('/auth/login')) onUnauthorized();
+  if (res.status === 401 && token) onUnauthorized();
   if (!res.ok) { const e = new Error(data?.error || `요청 실패 (${res.status})`); e.status = res.status; throw e; }
   return data;
 }

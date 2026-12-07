@@ -13,8 +13,8 @@ export const store = {
   currentChannelId: null,
   socket: null,
 
-  can(perm) { return !!this.me && (this.me.role === 'admin' || this.me.permissions.includes(perm)); },
-  isAdmin() { return this.me?.role === 'admin'; },
+  // Single-user app: the local user may do everything.
+  can() { return !!this.me; },
   projectKeys() { return [...this.projects.values()].map(p => p.key); },
 
   dmName(ch) {

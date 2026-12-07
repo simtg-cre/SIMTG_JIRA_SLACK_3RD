@@ -1,6 +1,6 @@
 import { db } from './db.js';
 
-// Every global permission in the system. Admins always hold all of them.
+// Every global permission in the system.
 export const PERMISSIONS = {
   'issue.create':       { group: '이슈',   label: '이슈 생성', desc: '프로젝트에 새 이슈를 만듭니다. 채널의 /issue 명령과 메시지로 이슈 만들기도 포함됩니다.' },
   'issue.edit':         { group: '이슈',   label: '이슈 수정 / 상태 변경', desc: '이슈의 제목·설명·담당자·상태를 바꾸고 보드에서 카드를 옮깁니다.' },
@@ -15,33 +15,12 @@ export const PERMISSIONS = {
   'dm.start':           { group: '메신저', label: '다이렉트 메시지 시작', desc: '다른 멤버와 1:1 또는 그룹 DM을 시작합니다.' },
   'file.upload':        { group: '기타',   label: '파일 업로드', desc: '메시지와 이슈에 파일을 첨부합니다.' },
   'user.view_directory':{ group: '기타',   label: '사용자 목록 보기', desc: '멤버 목록과 각 멤버의 이메일, 최근 접속 시간을 봅니다.' },
-  'user.manage':        { group: '관리',   label: '사용자 관리 (생성/비활성/비밀번호 초기화)', desc: '사용자를 만들고, 비활성화하고, 비밀번호를 초기화합니다.' },
-  'role.manage':        { group: '관리',   label: '역할/권한 부여', desc: '사용자의 역할과 개별 권한을 바꿉니다.' },
   'settings.manage':    { group: '관리',   label: '시스템 설정 변경', desc: '워크스페이스 이름 같은 시스템 설정을 바꿉니다.' },
-  'audit.view':         { group: '관리',   label: '감사 로그 조회', desc: '로그인, 권한 변경 같은 감사 로그를 봅니다.' },
 };
 
-export const ROLES = {
-  admin:  { label: '관리자',   description: '모든 권한을 가집니다 (변경 불가).' },
-  member: { label: '일반 사용자', description: '기본 협업 권한.' },
-  guest:  { label: '게스트',   description: '읽기 위주, 제한된 권한.' },
-};
-
-export const DEFAULT_ROLE_PERMISSIONS = {
-  member: ['issue.create', 'issue.edit', 'comment.create', 'project.create', 'message.post',
-           'channel.create', 'dm.start', 'file.upload', 'user.view_directory'],
-  guest:  ['comment.create', 'message.post', 'dm.start', 'user.view_directory'],
-};
-
+// Single-user app: there are no accounts or roles to manage, so the local user holds every permission.
 export function effectivePermissions(user) {
-  if (!user) return new Set();
-  if (user.role === 'admin') return new Set(Object.keys(PERMISSIONS));
-  const set = new Set(db.all('SELECT permission FROM role_permissions WHERE role = ?', user.role).map(r => r.permission));
-  for (const o of db.all('SELECT permission, granted FROM user_permissions WHERE user_id = ?', user.id)) {
-    if (o.granted) set.add(o.permission); else set.delete(o.permission);
-  }
-  for (const p of set) if (!PERMISSIONS[p]) set.delete(p);
-  return set;
+  return user ? new Set(Object.keys(PERMISSIONS)) : new Set();
 }
 
 export function can(user, perm) {

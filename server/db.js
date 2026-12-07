@@ -2,8 +2,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
-import crypto from 'node:crypto';
-import bcrypt from 'bcryptjs';
 import { config } from './config.js';
 
 fs.mkdirSync(config.dataDir, { recursive: true });
@@ -74,18 +72,6 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TEXT NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS role_permissions (
-  role TEXT NOT NULL, permission TEXT NOT NULL,
-  PRIMARY KEY (role, permission)
-);
-
-CREATE TABLE IF NOT EXISTS user_permissions (
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  permission TEXT NOT NULL,
-  granted INTEGER NOT NULL,           -- 1 = grant, 0 = explicitly revoke
-  granted_by INTEGER, created_at TEXT,
-  PRIMARY KEY (user_id, permission)
-);
 
 CREATE TABLE IF NOT EXISTS channels (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -334,6 +320,8 @@ for (const [table, col, def] of [
 }
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_messages_slack_ts ON messages(channel_id, slack_ts) WHERE slack_ts IS NOT NULL');
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_channels_slack_id ON channels(slack_id) WHERE slack_id IS NOT NULL');
+// Roles and per-user permissions were removed (single user holds everything).
+db.exec('DROP TABLE IF EXISTS role_permissions; DROP TABLE IF EXISTS user_permissions;');
 // Forced password change was removed: clear any leftover flags.
 db.run('UPDATE users SET must_change_password = 0 WHERE must_change_password <> 0');
 
@@ -346,22 +334,14 @@ export function setSetting(key, value) {
   db.run('INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, JSON.stringify(value));
 }
 
-export function seed(defaultRolePerms) {
-  if (getSetting('seeded')) return null;
-  let adminPassword = config.adminPassword;
-  let generated = false;
-  if (!adminPassword) { adminPassword = crypto.randomBytes(9).toString('base64url'); generated = true; }
-
+// First run: the one local user (no password, no login screen) and a small starter workspace.
+export function seed() {
+  if (getSetting('seeded')) return;
   db.tx(() => {
     setSetting('site_name', 'TeamHub');
-    for (const [role, perms] of Object.entries(defaultRolePerms)) {
-      for (const p of perms) db.run('INSERT OR IGNORE INTO role_permissions(role, permission) VALUES(?, ?)', role, p);
-    }
     const t = now();
-    const admin = db.run(
-      `INSERT INTO users(username, email, display_name, password_hash, role, title, color, must_change_password, created_at)
-       VALUES(?, ?, ?, ?, 'admin', '시스템 관리자', '#dc2626', ?, ?)`,
-      'admin', null, '관리자', bcrypt.hashSync(adminPassword, 10), 0, t);
+    const admin = db.run(`INSERT INTO users(username, email, display_name, password_hash, title, color, created_at)
+      VALUES('me', NULL, '나', '', '', '#4f46e5', ?)`, t);
 
     // Starter workspace content
     const general = db.run(`INSERT INTO channels(name, type, topic, created_by, created_at) VALUES('general', 'public', '전사 공지 및 자유 대화', ?, ?)`, admin.id, t);
@@ -373,10 +353,10 @@ export function seed(defaultRolePerms) {
     db.run(`INSERT INTO project_members(project_id, user_id, role) VALUES(?, ?, 'lead')`, proj.id, admin.id);
     const samples = [
       ['epic', 'TeamHub 도입', 'in_progress', 'high'],
-      ['story', '팀원 계정 만들기 (관리자 > 사용자)', 'todo', 'high'],
+      ['story', 'Slack 채널 가져오기 (설정 > Slack 채널)', 'todo', 'high'],
       ['task', '프로젝트 채널에서 /issue 명령으로 이슈 만들어 보기', 'todo', 'medium'],
       ['bug', '샘플 버그: 보드에서 드래그 앤 드롭으로 상태 바꿔보기', 'review', 'highest'],
-      ['task', '권한 설정 검토 (관리자 > 역할 및 권한)', 'done', 'low'],
+      ['task', '나와 관련된 글 확인하기', 'done', 'low'],
     ];
     samples.forEach(([type, title, status, priority], i) => {
       db.run(`INSERT INTO issues(project_id, number, type, title, status, priority, reporter_id, assignee_id, sort_order, created_at, updated_at, resolved_at)
@@ -387,10 +367,4 @@ export function seed(defaultRolePerms) {
       'TeamHub에 오신 것을 환영합니다! 👋 DEMO-1 처럼 이슈 키를 입력하면 자동으로 링크됩니다.', t);
     setSetting('seeded', true);
   });
-
-  if (generated) {
-    fs.writeFileSync(path.join(config.dataDir, 'initial-admin-password.txt'),
-      `username: admin\npassword: ${adminPassword}\n(첫 로그인 후 비밀번호를 변경하고 이 파일을 삭제하세요)\n`);
-  }
-  return { username: 'admin', generated, file: generated ? path.join(config.dataDir, 'initial-admin-password.txt') : null };
 }

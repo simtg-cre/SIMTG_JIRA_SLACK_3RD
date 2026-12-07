@@ -5,7 +5,7 @@ import os from 'node:os';
 import { Server } from 'socket.io';
 import { config } from './config.js';
 import { db, now, seed } from './db.js';
-import { DEFAULT_ROLE_PERMISSIONS, projectAccess, channelAccess } from './permissions.js';
+import { projectAccess, channelAccess } from './permissions.js';
 import { requireAuth, userFromToken, HttpError } from './auth.js';
 import { setIo, online, toAll } from './realtime.js';
 import authRoutes from './routes/auth.js';
@@ -17,7 +17,7 @@ import miscRoutes from './routes/misc.js';
 import slackRoutes from './routes/slack.js';
 import { startSlackSync } from './slack.js';
 
-const seeded = seed(DEFAULT_ROLE_PERMISSIONS);
+seed();
 
 const app = express();
 app.set('trust proxy', 'loopback, linklocal, uniquelocal');
@@ -118,9 +118,5 @@ server.listen(config.port, config.host, () => {
   console.log(`\n  TeamHub 서버 실행 중`);
   console.log(`  ▸ 로컬:      http://localhost:${config.port}`);
   for (const a of addrs) console.log(`  ▸ 네트워크:  http://${a}:${config.port}`);
-  if (seeded) {
-    console.log(`\n  최초 관리자 계정이 생성되었습니다. 아이디: ${seeded.username}`);
-    if (seeded.generated) console.log(`  초기 비밀번호는 다음 파일에 있습니다: ${seeded.file}`);
-  }
   console.log('');
 });

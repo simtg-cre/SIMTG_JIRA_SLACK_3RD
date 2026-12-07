@@ -1,7 +1,7 @@
 import { api, setToken } from '../api.js';
 import { store } from '../store.js';
-import { $, $$, esc, el, modal, toast, toastError, avatar, roleBadge, statusBadge, popover, closePopover, ago, fmtDate, statusOf, emojiPicker } from '../ui.js';
-import { setIgnoreRevoke, renderSidebar, renderMe } from '../app.js';
+import { $, $$, esc, el, modal, toast, toastError, avatar, statusBadge, popover, closePopover, ago, fmtDate, statusOf, emojiPicker } from '../ui.js';
+import { renderSidebar, renderMe } from '../app.js';
 import { getQuery, queryUpdater } from '../router.js';
 
 const COLORS = ['#4f46e5', '#0891b2', '#059669', '#d97706', '#db2777', '#7c3aed', '#2563eb', '#65a30d', '#ea580c', '#dc2626', '#475569', '#0f766e'];
@@ -48,7 +48,7 @@ export function profilePanel(box) {
     <div class="pfa-side">
       <div class="pfa-card">
         <div class="pfa-av" data-pv-av>${avatar({ ...me, online: true }, 'xl', true)}</div>
-        <div class="pfa-id"><div class="pfa-name" data-pv-name>${esc(me.display_name)}</div><div class="pfa-sub">@${esc(me.username)}<span data-pv-title>${me.title ? ' · ' + esc(me.title) : ''}</span> ${roleBadge(me.role)}</div></div>
+        <div class="pfa-id"><div class="pfa-name" data-pv-name>${esc(me.display_name)}</div><div class="pfa-sub">@${esc(me.username)}<span data-pv-title>${me.title ? ' / ' + esc(me.title) : ''}</span></div></div>
         <div class="pfa-status" data-pv-status></div>
         <div class="pfa-sep"></div>
         <div class="pfa-photo-btns">
@@ -184,12 +184,11 @@ export async function renderPeople(root) {
 
   const match = (u) => !q || `${u.display_name} ${u.username} ${u.title || ''} ${u.status_text || ''}`.toLowerCase().includes(q.toLowerCase());
   const seen = (u) => u.online ? '<span class="pp-seen on">접속 중</span>' : `<span class="pp-seen">${u.last_seen_at ? `마지막 접속 ${ago(u.last_seen_at)}` : '접속 기록 없음'}</span>`;
-  const badge = (u) => u.role !== 'member' ? roleBadge(u.role) : '';
   const acts = (u, cls = 'ghost sm') => `${u.id !== store.me.id && store.can('dm.start') ? `<button type="button" class="btn ${cls}" data-dm="${u.id}">${ICO_MSG}<span>메시지</span></button>` : ''}<a class="btn ${cls}" href="#/issues${u.id === store.me.id ? '' : `?assignee=${u.id}`}">${ICO_ISS}<span>담당 이슈</span></a>`;
   const none = '<div class="empty">찾는 멤버가 없습니다.</div>';
 
   // A: directory table
-  const FILTERS = [['all', '전체', () => true], ['online', '접속 중', u => u.online], ['admin', '관리자', u => u.role === 'admin'], ['offline', '오프라인', u => !u.online]];
+  const FILTERS = [['all', '전체', () => true], ['online', '접속 중', u => u.online], ['offline', '오프라인', u => !u.online]];
   // The card and chips stay mounted between filter changes so the chip marker can glide; only the rows are
   // swapped, with the table height tweening and new rows fading up in a short stagger.
   const drawDirectory = (animate = false) => {
@@ -200,14 +199,14 @@ export async function renderPeople(root) {
       animate = false;
       body.innerHTML = `<div class="card pp-a">
         <div class="card-head wrap"><div class="pp-chips" role="radiogroup" aria-label="필터">${FILTERS.map(([k, l, f]) => `<button type="button" role="radio" class="pp-chip" data-filt="${k}">${l}<b>${users.filter(f).length}</b></button>`).join('')}</div></div>
-        <div class="pp-a-wrap" style="overflow-x:auto"><table class="tbl"><thead><tr><th>이름</th><th>이메일</th><th>직함</th><th>역할</th><th>상태</th><th></th></tr></thead><tbody data-a-rows></tbody></table></div></div>`;
+        <div class="pp-a-wrap" style="overflow-x:auto"><table class="tbl"><thead><tr><th>이름</th><th>이메일</th><th>직함</th><th>상태</th><th></th></tr></thead><tbody data-a-rows></tbody></table></div></div>`;
     }
     $$('[data-filt]', body).forEach(b => { const on = b.dataset.filt === filt; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
     const wrap = $('.pp-a-wrap', body), tb = $('[data-a-rows]', body);
     const before = wrap.offsetHeight;
     tb.innerHTML = list.map(u => `<tr class="clickable" data-user="${u.id}"><td><div class="row" style="gap:12px"><div class="pp-name1"><b>${esc(u.display_name)}</b><span class="faint small">@${esc(u.username)}</span></div></div></td>
         <td class="pp-mail">${u.email ? `<a href="mailto:${esc(u.email)}">${esc(u.email)}</a>` : '<span class="faint">없음</span>'}</td>
-        <td>${esc(u.title || '') || '<span class="faint">없음</span>'}</td><td>${roleBadge(u.role)}</td><td>${seen(u)}</td><td class="pp-act">${acts(u)}</td></tr>`).join('') || `<tr><td colspan="6">${none}</td></tr>`;
+        <td>${esc(u.title || '') || '<span class="faint">없음</span>'}</td><td>${seen(u)}</td><td class="pp-act">${acts(u)}</td></tr>`).join('') || `<tr><td colspan="5">${none}</td></tr>`;
     if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const after = wrap.offsetHeight;
     if (before !== after) wrap.animate([{ height: before + 'px' }, { height: after + 'px' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
@@ -217,7 +216,7 @@ export async function renderPeople(root) {
 
   // C: grouped by presence
   const presRow = (u) => `<div class="pp-c-row ${u.online ? '' : 'off'}" data-user="${u.id}" tabindex="0">${avatar(u, 'lg', true)}
-    <div class="pp-c-txt"><div class="ellipsis"><b>${esc(u.display_name)}</b> ${badge(u)}</div><div class="ellipsis faint small">${esc(statusOf(u) || u.title || '@' + u.username)}${u.online ? '' : ` / ${u.last_seen_at ? ago(u.last_seen_at) : '접속 기록 없음'}`}</div></div>
+    <div class="pp-c-txt"><div class="ellipsis"><b>${esc(u.display_name)}</b></div><div class="ellipsis faint small">${esc(statusOf(u) || u.title || '@' + u.username)}${u.online ? '' : ` / ${u.last_seen_at ? ago(u.last_seen_at) : '접속 기록 없음'}`}</div></div>
     ${u.id !== store.me.id && store.can('dm.start') ? `<button type="button" class="btn ghost icon sm" data-dm="${u.id}" aria-label="${esc(u.display_name)}에게 메시지">${ICO_MSG}</button>` : ''}</div>`;
   const drawPresence = () => {
     const list = users.filter(match), on = list.filter(u => u.online), off = list.filter(u => !u.online);
@@ -234,7 +233,7 @@ export async function renderPeople(root) {
     body.innerHTML = `<div class="pp-d-cols">${cols.map(t => `<div class="pp-d-col" style="--c:${t.c}">
       <h4><span class="pp-d-sw"></span>${t.n}<small>${t.all.length}명</small></h4>
       <div class="pp-d-stack">${t.all.slice(0, 8).map(u => avatar(u, 'sm')).join('')}</div>
-      ${t.list.map(u => `<div class="pp-d-m" data-user="${u.id}" tabindex="0">${avatar(u, '', true)}<div style="min-width:0"><div class="ellipsis"><b>${esc(u.display_name)}</b> ${badge(u)}</div><div class="ellipsis faint small">${esc(u.title || '@' + u.username)}</div></div></div>`).join('') || '<div class="faint small pp-d-none">없음</div>'}
+      ${t.list.map(u => `<div class="pp-d-m" data-user="${u.id}" tabindex="0">${avatar(u, '', true)}<div style="min-width:0"><div class="ellipsis"><b>${esc(u.display_name)}</b></div><div class="ellipsis faint small">${esc(u.title || '@' + u.username)}</div></div></div>`).join('') || '<div class="faint small pp-d-none">없음</div>'}
     </div>`).join('')}</div>`;
   };
 
@@ -250,7 +249,7 @@ export async function renderPeople(root) {
   const drawSplitDetail = async () => {
     const d = $('[data-e-detail]', body); const u = store.users.get(sel);
     if (!u) { d.innerHTML = '<div class="empty">멤버를 고르세요</div>'; return; }
-    d.innerHTML = `<div class="pp-e-top">${avatar(u, 'xl', true)}<div style="min-width:0"><h3 class="row" style="gap:8px">${esc(u.display_name)} ${roleBadge(u.role)}</h3>
+    d.innerHTML = `<div class="pp-e-top">${avatar(u, 'xl', true)}<div style="min-width:0"><h3 class="row" style="gap:8px">${esc(u.display_name)}</h3>
         <div class="muted">${esc(u.title ? `${u.title} / @${u.username}` : '@' + u.username)}</div><div style="margin-top:4px">${seen(u)}</div></div></div>
       ${statusOf(u) ? `<div class="pp-e-status">${esc(statusOf(u))}</div>` : ''}
       <div class="row wrap" style="gap:8px">${acts(u, 'sm')}</div>
@@ -315,12 +314,11 @@ export async function renderPeople(root) {
 export function openUserCard(userId, anchor) {
   const u = store.users.get(userId); if (!u) return;
   // Design A "커버 배너": gradient cover in the user's color, big avatar overlapping it, status box, meta rows, two actions.
-  const role = { admin: '관리자', member: '일반', guest: '게스트' }[u.role] || u.role;
   const CAL = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
   const MAIL = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>';
   const canDm = u.id !== store.me.id && store.can('dm.start');
   const p = popover(anchor, `<div class="ucard" style="--uc:${esc(u.color || '#3d5a80')}">
-    <div class="uc-cover"><span class="uc-role">${esc(role)}</span></div>
+    <div class="uc-cover"></div>
     <div class="uc-body">
       <div class="uc-av ${u.online ? 'on' : ''}">${avatar(u, 'xl')}<span class="uc-dot" aria-hidden="true"></span></div>
       <div class="uc-name"><b>${esc(u.display_name)}</b><span>@${esc(u.username)}${u.title ? ' / ' + esc(u.title) : ''}</span></div>

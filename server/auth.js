@@ -65,14 +65,3 @@ export function audit(req, action, target = '', detail = '') {
   db.run('INSERT INTO audit_log(user_id, action, target, detail, ip, created_at) VALUES(?, ?, ?, ?, ?, ?)',
     req.user?.id ?? null, action, String(target), typeof detail === 'string' ? detail : JSON.stringify(detail), req.ip || '', now());
 }
-
-// Simple in-memory rate limiter for login/registration.
-const hits = new Map();
-export const rateLimit = (max, windowMs) => (req, res, next) => {
-  const key = `${req.path}:${req.ip}`;
-  const t = Date.now();
-  const arr = (hits.get(key) || []).filter(x => t - x < windowMs);
-  if (arr.length >= max) return res.status(429).json({ error: '요청이 너무 많습니다. 잠시 후 다시 시도하세요.' });
-  arr.push(t); hits.set(key, arr);
-  next();
-};

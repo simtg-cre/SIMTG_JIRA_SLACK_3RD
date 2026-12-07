@@ -33,7 +33,6 @@ export const config = {
   uploadDir: path.join(dataDir, 'uploads'),
   jwtSecret,
   tokenTtl: process.env.TOKEN_TTL || '7d',
-  adminPassword: process.env.ADMIN_PASSWORD || '',
   maxUploadMb: Number(process.env.MAX_UPLOAD_MB || 20),
   corsOrigin: process.env.CORS_ORIGIN || '',
 };

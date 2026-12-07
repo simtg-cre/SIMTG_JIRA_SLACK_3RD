@@ -316,7 +316,7 @@ r.get('/files/:id', h((req, res) => {
 r.delete('/files/:id', h((req, res) => {
   const a = db.get('SELECT * FROM attachments WHERE id = ?', Number(req.params.id));
   if (!a) fail(404, '파일을 찾을 수 없습니다.');
-  if (a.user_id !== req.user.id && req.user.role !== 'admin') fail(403, '삭제 권한이 없습니다.');
+  if (a.user_id !== req.user.id && !req.perms.has('message.delete_any')) fail(403, '삭제 권한이 없습니다.');
   db.run('DELETE FROM attachments WHERE id = ?', a.id);
   fs.unlink(path.join(config.uploadDir, a.stored_name), () => {});
   res.json({ ok: true });

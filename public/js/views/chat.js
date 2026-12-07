@@ -725,7 +725,7 @@ export function openCreateChannel() {
         </div>
       </div>
       <div class="field cc-inv"><span class="cc-inv-h">멤버 초대<span class="cc-inv-n" data-n></span></span>
-        <label class="inv-token"><span data-chips class="inv-chips"></span><input data-aq placeholder="${store.can('user.manage') ? '이름, @아이디 또는 이메일' : '이름 또는 @아이디'}" aria-label="초대할 사람" autocomplete="off"></label>
+        <label class="inv-token"><span data-chips class="inv-chips"></span><input data-aq placeholder="이름 또는 @아이디" aria-label="초대할 사람" autocomplete="off"></label>
         <div class="inv-list cc-cands" data-cands></div>
       </div>
     </div>
@@ -743,9 +743,7 @@ export function openCreateChannel() {
       </div>
     </div>
   </form>`);
-  const canInvite = store.can('user.manage');
-  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-  const who = (id) => (typeof id === 'string' ? { id: 0, display_name: id.split('@')[0], username: id, color: '#858f9b' } : store.users.get(id));
+  const who = (id) => store.users.get(id);
   const nameInp = $('[name=name]', form), topicInp = $('[name=topic]', form), typeInp = $('[name=type]', form);
   const others = [...store.channels.values()].filter(c => c.type !== 'dm' && c.type !== 'group').slice(0, 4);
   const drawPreview = () => {
@@ -774,8 +772,8 @@ export function openCreateChannel() {
   const hl = (t, ql) => { const i = ql ? t.toLowerCase().indexOf(ql) : -1; return i < 0 ? esc(t) : esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + ql.length)) + '</mark>' + esc(t.slice(i + ql.length)); };
   const inp = $('[data-aq]', form);
   const drawChips = () => {
-    $('[data-chips]', form).innerHTML = picked.map(id => { const u = who(id); const mail = typeof id === 'string';
-      return `<span class="inv-chip ${mail ? 'cc-mail' : ''}">${face(u, 22)}${esc(mail ? id : u?.display_name || '?')}<button type="button" data-unpick="${esc(String(id))}" aria-label="${esc(u?.display_name || '')} 빼기">✕</button></span>`; }).join('');
+    $('[data-chips]', form).innerHTML = picked.map(id => { const u = who(id);
+      return `<span class="inv-chip">${face(u, 22)}${esc(u?.display_name || '?')}<button type="button" data-unpick="${esc(String(id))}" aria-label="${esc(u?.display_name || '')} 빼기">✕</button></span>`; }).join('');
     $('[data-n]', form).textContent = picked.length ? `${picked.length}명` : '';
     drawPreview();
   };
@@ -789,16 +787,10 @@ export function openCreateChannel() {
       .filter(u => `${u.display_name} ${u.username} ${u.title || ''} ${u.email || ''}`.toLowerCase().includes(ql))
       .sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0) || a.display_name.localeCompare(b.display_name))
       .slice(0, 60);
-    // A typed e-mail that belongs to nobody yet becomes an "invite by e-mail" row at the top.
-    if (canInvite && EMAIL_RE.test(ql) && ![...store.users.values()].some(u => (u.email || '').toLowerCase() === ql)) cands.unshift({ id: ql, invite: true });
     active = Math.min(active, Math.max(0, cands.length - 1));
     const activeId = ql || kb ? cands[active]?.id : null;
     $('[data-cands]', form).innerHTML = cands.map(u => {
       const sel = picked.includes(u.id), act = u.id === activeId ? 'act' : '';
-      if (u.invite) return `<button type="button" class="inv-row inv-cand cc-invrow ${sel ? 'sel' : ''} ${act}" data-pick="${esc(u.id)}">
-        <span class="cc-mail-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>
-        <span class="inv-txt"><b>${esc(u.id)}</b><span>새 사용자로 초대</span></span>
-        <span class="inv-check" aria-hidden="true">${sel ? '✓' : ''}</span></button>`;
       return `<button type="button" class="inv-row inv-cand ${sel ? 'sel' : ''} ${act}" data-pick="${u.id}">${face(u)}
         <span class="inv-txt"><b>${hl(u.display_name, ql)}</b><span>@${hl(u.username, ql)}${u.title ? ' / ' + esc(u.title) : ''}</span></span>
         <span class="inv-check" aria-hidden="true">${sel ? '✓' : ''}</span></button>`;
@@ -806,7 +798,7 @@ export function openCreateChannel() {
     $('.inv-cand.act', form)?.scrollIntoView({ block: 'nearest' });
   };
   const togglePick = (id) => {
-    id = /^\d+$/.test(String(id)) ? Number(id) : String(id).toLowerCase();
+    id = Number(id);
     picked = picked.includes(id) ? picked.filter(x => x !== id) : [...picked, id];
     q = ''; inp.value = ''; inp.focus();
     drawChips(); drawCands();
@@ -833,37 +825,13 @@ export function openCreateChannel() {
     const d = Object.fromEntries(new FormData(form));
     const okBtn = $('[data-ok]', m.el); okBtn.disabled = true;
     try {
-      // E-mail invites become real accounts only now, so cancelling the dialog leaves nothing behind.
-      const made = [];
-      for (const mail of picked.filter(x => typeof x === 'string')) {
-        const base = (mail.split('@')[0].replace(/[^a-zA-Z0-9._-]/g, '') || 'user').padEnd(3, '0').slice(0, 26);
-        let r = null;
-        for (let i = 0; i < 4 && !r; i++) {
-          try { r = await api.post('/admin/users', { username: i ? `${base}${Math.floor(Math.random() * 900 + 100)}` : base, display_name: mail.split('@')[0], email: mail }); }
-          catch (e) { if (e.status !== 409 || /이메일/.test(e.message)) throw e; }
-        }
-        if (!r) throw new Error(`${mail} 계정을 만들지 못했습니다.`);
-        store.users.set(r.user.id, r.user);
-        picked = picked.map(x => (x === mail ? r.user.id : x));
-        made.push({ mail, user: r.user, pw: r.temp_password });
-      }
       const ch = await api.post('/channels', { name: d.name, topic: d.topic, type: d.type, members: picked });
       store.channels.set(ch.id, ch); renderSidebar(); m.close(); go(`#/channel/${ch.id}`);
-      if (made.length) showInvited(made);
     } catch (e) { toastError(e); drawChips(); drawCands(); }
     finally { okBtn.disabled = false; }
   };
   $('[data-ok]', m.el).onclick = submit;
   form.onsubmit = (e) => { e.preventDefault(); submit(); };
-}
-
-// Temporary passwords of accounts created through e-mail invites; shown once, like the admin console does.
-function showInvited(made) {
-  const body = el(`<div class="cc-made">${made.map(x => `<div class="cc-made-row">
-      <span class="inv-txt"><b>${esc(x.mail)}</b><span>@${esc(x.user.username)}</span></span>
-      <input class="input mono" value="${esc(x.pw || '')}" readonly aria-label="임시 비밀번호"><button class="btn" data-copy="${esc(x.pw || '')}">복사</button></div>`).join('')}</div>`);
-  body.onclick = (e) => { const b = e.target.closest('[data-copy]'); if (b) { navigator.clipboard?.writeText(b.dataset.copy); toast('복사되었습니다.', 'ok'); } };
-  modal({ title: '초대한 사람의 임시 비밀번호', body, size: 'mid', foot: '<button class="btn primary" data-close>확인</button>' });
 }
 
 export async function startDM(userIds) {

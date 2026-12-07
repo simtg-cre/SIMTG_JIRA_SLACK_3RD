@@ -4,7 +4,6 @@ import { loadFavorites, isFav, starButton } from './favorites.js';
 import { store } from './store.js';
 import { applyFont, currentFont } from './fonts.js';
 import { $, $$, esc, el, avatar, toast, toastError, modal, menu, popover, closePopover, md, ago, hydrateIssueChips, pageOut, pageIn, reduceMotion, animateTabs } from './ui.js';
-import { renderLogin } from './views/login.js';
 import { renderDashboard, renderMyIssues } from './views/dashboard.js';
 import { renderProject, openCreateProject, renderProjects } from './views/project.js';
 import { openIssue, openCreateIssue } from './views/issue.js';
@@ -34,23 +33,21 @@ store.on('favorites', () => renderSidebar());
 applyFont(currentFont()); // refresh saved font (head script already applied it before first paint)
 
 let cleanup = null;
-let ignoreRevoke = false;
-export const setIgnoreRevoke = (v) => { ignoreRevoke = v; };
 
 // ---------------------------------------------------------------- boot
 async function boot() {
   try { store.site = await api.get('/auth/config'); } catch {}
   document.title = store.site.site_name;
-  setUnauthorizedHandler(() => logout(true));
+  setUnauthorizedHandler(() => resetSession());
   if (getToken()) {
     try { const { user } = await api.get('/auth/me'); return await onLoggedIn(user); }
     catch { setToken(null); }
   }
   if (await autoLogin()) return;
-  renderLogin(onLoggedIn);
+  renderLocalOnly();
 }
 
-// On this PC (localhost) the server signs in as the admin directly: no login screen.
+// Single-user app: on this PC (localhost) the server signs in the local user directly. There are no accounts or login.
 async function autoLogin() {
   if (!store.site.auto_login) return false;
   try { const r = await api.post('/auth/local', {}); setToken(r.token); await onLoggedIn(r.user); return true; }
@@ -71,7 +68,8 @@ export async function onLoggedIn(user) {
   Promise.resolve(route()).finally(() => setTimeout(() => document.documentElement.classList.remove('booting'), 700));
 }
 
-export function logout(expired = false) {
+// Token expired or socket rejected: tear down and sign in again on the spot.
+function resetSession() {
   setToken(null);
   store.socket?.disconnect();
   store.me = null;
@@ -83,10 +81,12 @@ export function logout(expired = false) {
   delete $('#content')?.dataset.rendered;
   cleanup?.(); cleanup = null;
   $$('.modal-backdrop').forEach(m => m.remove());
-  location.hash = '';
-  if (expired && store.site.auto_login) return void autoLogin().then(ok => ok || renderLogin(onLoggedIn));
-  if (expired) toast('세션이 만료되었습니다. 다시 로그인하세요.', 'error');
-  renderLogin(onLoggedIn);
+  autoLogin().then(ok => ok || renderLocalOnly());
+}
+
+// Opened from another machine: the app only runs for the person on this PC.
+function renderLocalOnly() {
+  $('#root').innerHTML = `<div class="local-only"><div class="logo">${esc(store.site.site_name[0] || 'T')}</div><p>이 PC에서만 열 수 있습니다.</p></div>`;
 }
 
 export async function loadUsers() { const list = await api.get('/users'); store.users = new Map(list.map(u => [u.id, u])); }
@@ -248,7 +248,6 @@ const ICO = {
   monitor: '<rect x="1.75" y="2.5" width="12.5" height="8.5" rx="1.25"/><path d="M5.5 13.75h5M8 11v2.75"/>',
   chev: '<path d="M6 4l4 4-4 4"/>',
   key: '<circle cx="5.5" cy="10.5" r="3"/><path d="M7.6 8.4L13.5 2.5M11.5 4.5l1.5 1.5M10 6l1.2 1.2"/>',
-  logout: '<path d="M6 2.5H3.5a1 1 0 00-1 1v9a1 1 0 001 1H6M10.5 11l3-3-3-3M13.5 8H6"/>',
 };
 const ico = (k) => `<svg class="am-ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg>`;
 
@@ -281,8 +280,7 @@ function openAccountMenu(btn) {
     ${items.map(([i, l, h]) => `<a class="item" href="${h}" data-go>${ico(i)}<span>${esc(l)}</span></a>`).join('')}
     <div class="item am-theme" data-theme-row role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false">${themeRowInner()}</div>
     <div class="item am-theme" data-lang-row role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false">${langRowInner()}</div>
-    <div class="sep"></div>
-    <div class="item" data-logout>${ico('logout')}<span>로그아웃</span></div>`;
+`;
   const sideW = btn.closest('.sidebar').getBoundingClientRect().width;
   const p = popover(btn, html, { className: 'account-menu', minWidth: sideW - 16 });
   p.style.width = (sideW - 16) + 'px';
@@ -342,7 +340,6 @@ function openAccountMenu(btn) {
     if (e.target.closest('[data-theme-row]')) { toggleThemeCard(); return; }
     if (e.target.closest('[data-lang-row]')) { toggleLangCard(); return; }
     if (e.target.closest('[data-go]')) { closePopover(); document.body.classList.remove('nav-open'); return; } // href handles navigation
-    if (e.target.closest('[data-logout]')) { closePopover(); logout(); }
   };
 }
 
@@ -482,17 +479,9 @@ function openNotifications() {
 function connectSocket() {
   const s = io({ auth: { token: getToken() }, transports: ['websocket', 'polling'] });
   store.socket = s;
-  s.on('connect_error', (err) => { if (err.message === 'unauthorized') logout(true); });
+  s.on('connect_error', (err) => { if (err.message === 'unauthorized') resetSession(); });
   // Subscribe to live issue events of every project we can see (small/medium teams).
   s.on('connect', () => { for (const id of store.projects.keys()) s.emit('project:subscribe', id); store.emit('socket:connect'); });
-  s.on('session:revoked', () => { if (!ignoreRevoke) logout(true); });
-  s.on('me:updated', (me) => {
-    const roleChanged = me.role !== store.me.role;
-    store.me = { ...store.me, ...me };
-    renderMe(); renderSidebar();
-    toast(roleChanged ? `역할이 변경되었습니다: ${me.role}` : '권한 정보가 업데이트되었습니다.', 'ok');
-    store.emit('perms:changed');
-  });
   s.on('notification', (n) => {
     store.notifications.unshift(n); store.unreadNotifications++; updateBell();
     const sameChannel = n.link && location.hash.startsWith(n.link.split('/').slice(0, 3).join('/')) && document.hasFocus() && n.type !== 'assign';

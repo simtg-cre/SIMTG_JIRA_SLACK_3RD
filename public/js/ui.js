@@ -60,7 +60,6 @@ const TYPE_CHAR = { epic: '⚡', story: 'S', task: '✓', bug: '!', subtask: '�
 export function typeIcon(t) { return `<span class="type-ico ${esc(t)}" title="${esc(store.meta.TYPE_LABEL[t] || t)}">${TYPE_CHAR[t] || '?'}</span>`; }
 const PRIO_CHAR = { highest: '⇈', high: '↑', medium: '=', low: '↓', lowest: '⇊' };
 export function prioIcon(p) { return `<span class="prio ${esc(p)}" title="${esc(store.meta.PRIORITY_LABEL[p] || p)}">${PRIO_CHAR[p] || ''}</span>`; }
-export function roleBadge(role) { return `<span class="role-badge ${esc(role)}">${esc({ admin: '관리자', member: '일반', guest: '게스트' }[role] || role)}</span>`; }
 
 // ---------------------------------------------------------------- markdown-lite (escape first, then format)
 export function md(text) {

@@ -23,11 +23,6 @@ export async function leaveRoom(userId, room) {
   const sockets = await io.in(`user:${userId}`).fetchSockets();
   sockets.forEach(s => s.leave(room));
 }
-export async function disconnectUser(userId) {
-  if (!io) return;
-  const sockets = await io.in(`user:${userId}`).fetchSockets();
-  sockets.forEach(s => { s.emit('session:revoked'); s.disconnect(true); });
-}
 
 export function notify(userId, { actorId = null, type, title, body = '', link = '' }) {
   if (!userId || userId === actorId) return;
