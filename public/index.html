@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TeamHub</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2310241f'/><text x='16' y='22' font-size='16' font-family='sans-serif' font-weight='800' fill='white' text-anchor='middle'>T</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+  <script>try {
+    const t = localStorage.getItem('th_theme');
+    if (t) {
+      const base = localStorage.getItem('th_theme_base') || (t === 'dark' ? 'dark' : t === 'system' ? 'system' : 'light');
+      document.documentElement.dataset.theme = base === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : base;
+      if (!['light', 'dark', 'system'].includes(t)) document.documentElement.dataset.palette = t;
+    }
+    const f = JSON.parse(localStorage.getItem('th_font_css') || 'null');
+    if (f && f.stack) {
+      document.documentElement.style.setProperty('--font', f.stack);
+      if (f.href) document.write('<link rel="stylesheet" data-font="' + f.id + '" href="' + f.href.replace(/"/g, '') + '">');
+    }
+  } catch {}</script>
+</head>
+<body>
+  <div id="root"></div>
+  <div id="toasts"></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

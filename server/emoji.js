@@ -1,0 +1,67 @@
+// Common Slack emoji shortcodes -> Unicode. Unknown codes (custom workspace emoji, times like 10:02:) are left as-is.
+const E = {
+  // faces
+  smile: '😄', smiley: '😃', grinning: '😀', grin: '😁', laughing: '😆', satisfied: '😆', sweat_smile: '😅', joy: '😂', rofl: '🤣',
+  slightly_smiling_face: '🙂', upside_down_face: '🙃', wink: '😉', blush: '😊', innocent: '😇', heart_eyes: '😍', star_struck: '🤩',
+  kissing_heart: '😘', yum: '😋', stuck_out_tongue: '😛', stuck_out_tongue_winking_eye: '😜', zany_face: '🤪', hugging_face: '🤗', hugs: '🤗',
+  thinking_face: '🤔', thinking: '🤔', shushing_face: '🤫', zipper_mouth_face: '🤐', raised_eyebrow: '🤨', neutral_face: '😐', expressionless: '😑',
+  no_mouth: '😶', smirk: '😏', unamused: '😒', roll_eyes: '🙄', face_with_rolling_eyes: '🙄', grimacing: '😬', relieved: '😌', pensive: '😔',
+  sleepy: '😪', sleeping: '😴', mask: '😷', face_with_thermometer: '🤒', nauseated_face: '🤢', sneezing_face: '🤧', hot_face: '🥵', cold_face: '🥶',
+  dizzy_face: '😵', exploding_head: '🤯', cowboy_hat_face: '🤠', partying_face: '🥳', sunglasses: '😎', nerd_face: '🤓', monocle_face: '🧐',
+  confused: '😕', worried: '😟', slightly_frowning_face: '🙁', frowning: '😦', open_mouth: '😮', hushed: '😯', astonished: '😲', flushed: '😳',
+  pleading_face: '🥺', anguished: '😧', fearful: '😨', cold_sweat: '😰', disappointed_relieved: '😥', cry: '😢', sob: '😭', scream: '😱',
+  confounded: '😖', persevere: '😣', disappointed: '😞', sweat: '😓', weary: '😩', tired_face: '😫', yawning_face: '🥱', triumph: '😤',
+  rage: '😡', angry: '😠', face_with_symbols_on_mouth: '🤬', smiling_imp: '😈', skull: '💀', poop: '💩', hankey: '💩', clown_face: '🤡',
+  ghost: '👻', alien: '👽', robot_face: '🤖', robot: '🤖', see_no_evil: '🙈', hear_no_evil: '🙉', speak_no_evil: '🙊', melting_face: '🫠',
+  saluting_face: '🫡', face_with_peeking_eye: '🫣', face_holding_back_tears: '🥹', sweat_drops: '💦', dash: '💨', zzz: '💤',
+  // hands & people
+  wave: '👋', raised_hand: '✋', hand: '✋', ok_hand: '👌', pinched_fingers: '🤌', v: '✌️', crossed_fingers: '🤞', love_you_gesture: '🤟',
+  metal: '🤘', call_me_hand: '🤙', point_left: '👈', point_right: '👉', point_up: '☝️', point_up_2: '👆', point_down: '👇', middle_finger: '🖕',
+  '+1': '👍', thumbsup: '👍', '-1': '👎', thumbsdown: '👎', fist: '✊', punch: '👊', facepunch: '👊', clap: '👏', raised_hands: '🙌',
+  open_hands: '👐', handshake: '🤝', pray: '🙏', writing_hand: '✍️', muscle: '💪', eyes: '👀', eye: '👁️', brain: '🧠', bow: '🙇',
+  man_bowing: '🙇‍♂️', woman_bowing: '🙇‍♀️', raising_hand: '🙋', man_raising_hand: '🙋‍♂️', woman_raising_hand: '🙋‍♀️',
+  facepalm: '🤦', man_facepalming: '🤦‍♂️', woman_facepalming: '🤦‍♀️', shrug: '🤷', man_shrugging: '🤷‍♂️', woman_shrugging: '🤷‍♀️',
+  ok_woman: '🙆‍♀️', ok_man: '🙆‍♂️', no_good: '🙅', running: '🏃', runner: '🏃', walking: '🚶', dancer: '💃', man_dancing: '🕺',
+  technologist: '🧑‍💻', man_technologist: '👨‍💻', woman_technologist: '👩‍💻', detective: '🕵️', ninja: '🥷', superhero: '🦸',
+  // hearts & symbols
+  heart: '❤️', orange_heart: '🧡', yellow_heart: '💛', green_heart: '💚', blue_heart: '💙', purple_heart: '💜', black_heart: '🖤',
+  white_heart: '🤍', broken_heart: '💔', two_hearts: '💕', sparkling_heart: '💖', heartpulse: '💗', heartbeat: '💓', 100: '💯',
+  anger: '💢', boom: '💥', collision: '💥', dizzy: '💫', speech_balloon: '💬', thought_balloon: '💭', sparkles: '✨', star: '⭐', star2: '🌟',
+  fire: '🔥', zap: '⚡', rainbow: '🌈', sunny: '☀️', cloud: '☁️', umbrella: '☔', snowflake: '❄️', droplet: '💧', ocean: '🌊',
+  white_check_mark: '✅', heavy_check_mark: '✔️', ballot_box_with_check: '☑️', x: '❌', negative_squared_cross_mark: '❎',
+  heavy_multiplication_x: '✖️', heavy_plus_sign: '➕', heavy_minus_sign: '➖', exclamation: '❗', heavy_exclamation_mark: '❗',
+  grey_exclamation: '❕', question: '❓', grey_question: '❔', bangbang: '‼️', interrobang: '⁉️', warning: '⚠️', no_entry: '⛔',
+  no_entry_sign: '🚫', stop_sign: '🛑', red_circle: '🔴', large_orange_circle: '🟠', large_yellow_circle: '🟡', large_green_circle: '🟢',
+  large_blue_circle: '🔵', large_purple_circle: '🟣', black_circle: '⚫', white_circle: '⚪', small_red_triangle: '🔺',
+  small_red_triangle_down: '🔻', arrow_right: '➡️', arrow_left: '⬅️', arrow_up: '⬆️', arrow_down: '⬇️', arrow_forward: '▶️',
+  arrows_counterclockwise: '🔄', repeat: '🔁', repeat_one: '🔂', recycle: '♻️', new: '🆕', up: '🆙', cool: '🆒', free: '🆓', ok: '🆗',
+  sos: '🆘', vs: '🆚', information_source: 'ℹ️', copyright: '©️', registered: '®️', tm: '™️', hash: '#️⃣', one: '1️⃣', two: '2️⃣',
+  three: '3️⃣', four: '4️⃣', five: '5️⃣', six: '6️⃣', seven: '7️⃣', eight: '8️⃣', nine: '9️⃣', keycap_ten: '🔟', zero: '0️⃣',
+  // objects & work
+  bell: '🔔', no_bell: '🔕', loudspeaker: '📢', mega: '📣', mag: '🔍', mag_right: '🔎', bulb: '💡', flashlight: '🔦', lock: '🔒',
+  unlock: '🔓', key: '🔑', hammer: '🔨', wrench: '🔧', hammer_and_wrench: '🛠️', gear: '⚙️', nut_and_bolt: '🔩', link: '🔗', paperclip: '📎',
+  pushpin: '📌', round_pushpin: '📍', scissors: '✂️', pencil: '📝', memo: '📝', pencil2: '✏️', spiral_note_pad: '🗒️', notebook: '📓',
+  ledger: '📒', book: '📖', books: '📚', bookmark: '🔖', clipboard: '📋', calendar: '📆', date: '📅', spiral_calendar_pad: '🗓️',
+  card_index: '📇', chart_with_upwards_trend: '📈', chart_with_downwards_trend: '📉', bar_chart: '📊', file_folder: '📁',
+  open_file_folder: '📂', page_facing_up: '📄', page_with_curl: '📃', email: '📧', 'e-mail': '📧', envelope: '✉️', inbox_tray: '📥',
+  outbox_tray: '📤', package: '📦', mailbox: '📫', telephone_receiver: '📞', phone: '☎️', iphone: '📱', computer: '💻',
+  desktop_computer: '🖥️', keyboard: '⌨️', printer: '🖨️', floppy_disk: '💾', cd: '💿', dvd: '📀', battery: '🔋', electric_plug: '🔌',
+  hourglass: '⌛', hourglass_flowing_sand: '⏳', watch: '⌚', alarm_clock: '⏰', stopwatch: '⏱️', timer_clock: '⏲️', clock: '🕐',
+  moneybag: '💰', dollar: '💵', credit_card: '💳', gem: '💎', trophy: '🏆', medal: '🏅', first_place_medal: '🥇', second_place_medal: '🥈',
+  third_place_medal: '🥉', tada: '🎉', confetti_ball: '🎊', balloon: '🎈', gift: '🎁', ribbon: '🎀', crown: '👑', dart: '🎯',
+  game_die: '🎲', jigsaw: '🧩', art: '🎨', movie_camera: '🎥', camera: '📷', microphone: '🎤', headphones: '🎧', musical_note: '🎵',
+  rocket: '🚀', airplane: '✈️', car: '🚗', red_car: '🚗', taxi: '🚕', bus: '🚌', train: '🚆', ship: '🚢', bike: '🚲', construction: '🚧',
+  rotating_light: '🚨', triangular_flag_on_post: '🚩', checkered_flag: '🏁', house: '🏠', office: '🏢', hospital: '🏥', school: '🏫',
+  earth_asia: '🌏', globe_with_meridians: '🌐', world_map: '🗺️', coffee: '☕', tea: '🍵', beer: '🍺', beers: '🍻', pizza: '🍕',
+  hamburger: '🍔', cake: '🍰', birthday: '🎂', apple: '🍎', seedling: '🌱', herb: '🌿', four_leaf_clover: '🍀', palm_tree: '🌴',
+  cactus: '🌵', tulip: '🌷', rose: '🌹', sunflower: '🌻', cherry_blossom: '🌸', bug: '🐛', ant: '🐜', bee: '🐝', dog: '🐶', cat: '🐱',
+  pig: '🐷', panda_face: '🐼', monkey: '🐒', turtle: '🐢', snail: '🐌', crab: '🦀', whale: '🐳', dolphin: '🐬', unicorn_face: '🦄',
+  // misc
+  white_flag: '🏳️', black_flag: '🏴', crossed_flags: '🎌', kr: '🇰🇷', flag_kr: '🇰🇷', jp: '🇯🇵', us: '🇺🇸', cn: '🇨🇳',
+  ballot_box: '🗳️', label: '🏷️', bookmark_tabs: '📑', newspaper: '📰', speaking_head_in_silhouette: '🗣️', bust_in_silhouette: '👤',
+  busts_in_silhouette: '👥', handshake_light: '🤝', sos_button: '🆘', point_up_tone: '☝️', heavy_dollar_sign: '💲', chart: '💹',
+};
+
+export function emojify(text) {
+  return text.replace(/:([a-z0-9_+\-']+)(?:::skin-tone-\d)?:/g, (m, code) => E[code] || m);
+}
