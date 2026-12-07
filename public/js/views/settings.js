@@ -6,6 +6,7 @@ import { SEARCH_STYLES, currentSearchStyle, setSearchStyle, searchTriggerInner }
 import { SIDE_STYLES, currentSideStyle, setSideStyle, secTitleInner, secColor } from '../sidestyle.js';
 import { profilePanel } from './profile.js';
 import { slackPanel } from './slack-settings.js';
+import { jiraPanel } from './jira-settings.js';
 import { crePanel } from './cre-settings.js';
 import { store } from '../store.js';
 import { parseHash, navigate } from '../router.js';
@@ -52,7 +53,7 @@ darkMq.addEventListener?.('change', () => { if (currentTheme() === 'system') doc
 const GROUPS = [
   ['계정', [['profile', '프로필', profilePanel]]],
   ['화면', [['theme', '테마', themePanel], ['language', '언어', languagePanel], ['font', '글꼴', fontPanel], ['search', '검색창', searchPanel], ['sidebar', '사이드바', sidebarPanel]]],
-  ['연동', [['slack', 'Slack 채널', slackPanel, 'settings.manage'], ['cre', 'CRE 엔지니어', crePanel]]],
+  ['연동', [['jira', 'Jira 프로젝트', jiraPanel, 'settings.manage'], ['slack', 'Slack 채널', slackPanel, 'settings.manage'],['cre', 'CRE 엔지니어', crePanel]]],
 ];
 // Tabs with a 4th entry need that permission; the rest are personal settings everyone has.
 const visibleGroups = () => GROUPS.map(([g, items]) => [g, items.filter(it => !it[3] || store.can(it[3]))]).filter(([, items]) => items.length);
@@ -64,6 +65,7 @@ const NAV_ICON = {
   search: '<circle cx="7" cy="7" r="4.4"/><path d="M10.4 10.4l3.2 3.2"/>',
   sidebar: '<rect x="2.25" y="2.75" width="11.5" height="10.5" rx="1.75"/><path d="M6.25 2.75v10.5M3.9 5.5h.9M3.9 7.75h.9"/>',
   cre: '<circle cx="6" cy="5.25" r="2.25"/><path d="M2 13c.5-2.3 2.1-3.5 4-3.5s3.5 1.2 4 3.5M10.5 8.25l1.5 1.5 2.5-3"/>',
+  jira: '<path d="M8 2.25l5.75 5.75L8 13.75 2.25 8z"/><path d="M8 5.5L10.5 8 8 10.5 5.5 8z"/>',
   slack: '<path d="M6.5 2.5v4M9.5 9.5v4M2.5 9.5h4M9.5 6.5h4"/><circle cx="9.5" cy="3.75" r="1.25"/><circle cx="12.25" cy="9.5" r="1.25"/><circle cx="6.5" cy="12.25" r="1.25"/><circle cx="3.75" cy="6.5" r="1.25"/>',
 };
 const navIcon = (k) => `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${NAV_ICON[k] || ''}</svg>`;

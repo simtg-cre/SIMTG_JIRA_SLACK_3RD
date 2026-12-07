@@ -315,6 +315,8 @@ for (const [table, col, def] of [
   ['channels', 'slack_scope', "TEXT NOT NULL DEFAULT 'all'"], // all: whole conversation / mine: only threads by or mentioning the user
   ['users', 'slack_user_id', 'TEXT'],                // linked Slack account ("나와 관련된 글")
   ['messages', 'slack_ts', 'TEXT'],                  // Slack message ts, for de-duplication
+  ['projects', 'jira_id', 'TEXT'],                   // Jira Cloud project linked to this one (server/jira.js)
+  ['projects', 'jira_sync', 'INTEGER NOT NULL DEFAULT 0'],
 ]) {
   if (!db.all(`PRAGMA table_info(${table})`).some(c => c.name === col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
 }
